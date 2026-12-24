@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fascicolo Investigativo N. 47/2026 - Il Caso di Domenico</title>
+  <!-- Tailwind CSS per layout fluido, responsive e tema dark noir -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script>
+    // Configurazione design tokens: Inter per leggibilità, JetBrains Mono per terminale dark noir
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            noir: {
+              950: '#080a0f',
+              900: '#0e121b',
+              850: '#141925',
+              800: '#1b2232',
+              700: '#283249',
+            },
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-noir-950 text-slate-100 font-sans min-h-screen flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Notifica toast temporanea (sostituisce alert()) -->
+  <div
+    id="toastBox"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-xl bg-noir-850 border border-amber-500/50 text-amber-200 text-xs sm:text-sm font-mono shadow-2xl transition-all"
+  ></div>
+
+  <!-- Intestazione del Fascicolo Investigativo -->
+  <header class="bg-noir-900 border-b border-noir-700 sticky top-0 z-30">
+    <div class="max-w-7xl w-full mx-auto px-4 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 text-xs font-mono text-amber-400">
+          <span class="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 font-bold">
+            FASCICOLO N. 47/2026
+          </span>
+          <span class="text-slate-400">18 MAGGIO 2026</span>
+          <span class="text-slate-600">&bull;</span>
+          <span class="text-slate-300">VILLA SAN GIOVANNI &ndash; CANNITELLO &ndash; CAMPO CALABRO &ndash; MATINITI</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white mt-1">
+          IL CASO DI DOMENICO &mdash; Detective Penna
+        </h1>
+      </div>
+
+      <!-- Pulsanti per esportare il registro e resettare la chat -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onclick="exportLogText()"
+          class="px-3 py-2 rounded-xl bg-noir-800 hover:bg-noir-700 border border-noir-700 text-xs font-mono text-slate-200 transition cursor-pointer"
+        >
+          Esporta Registro
+        </button>
+        <button
+          type="button"
+          onclick="resetInvestigationLog()"
+          class="px-3 py-2 rounded-xl bg-red-950/60 hover:bg-red-900/70 border border-red-800/60 text-xs font-mono text-red-200 transition cursor-pointer"
+        >
+          Reset Chat
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Corpo Principale a tutta larghezza (senza scheda/sezione PROVE) -->
+  <main class="max-w-7xl w-full mx-auto px-4 py-5 flex-1 flex flex-col">
+
+    <!-- Chat Investigativa Giocatori -->
+    <section class="w-full flex-1 bg-noir-900 border border-noir-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden min-h-[600px] max-h-[780px]">
+      <div class="px-4 py-3 bg-noir-850 border-b border-noir-700 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-mono font-bold text-amber-400 uppercase tracking-wider">
+            Chat Investigativa &mdash; Detective Penna
+          </h2>
+          <p class="text-xs text-slate-400">
+            Risposte semplici e dirette con pochi indizi mirati, senza giri di parole né spoiler sulla soluzione.
+          </p>
+        </div>
+        <span id="msgCounter" class="px-2.5 py-1 rounded-lg bg-noir-950 border border-noir-700 text-xs font-mono text-slate-300">
+          0 messaggi
+        </span>
+      </div>
+
+      <!-- Feed messaggi -->
+      <div id="chatFeed" class="flex-1 overflow-y-auto p-4 space-y-3.5 bg-noir-950/50"></div>
+
+      <!-- Form domanda giocatore -->
+      <form id="questionForm" class="p-3.5 sm:p-4 bg-noir-850 border-t border-noir-700 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label for="playerNameInput" class="block text-[11px] font-mono text-slate-400 mb-1">
+              Investigatore / Giocatore
+            </label>
+            <input
+              id="playerNameInput"
+              type="text"
+              maxlength="40"
+              value="Squadra Alfa"
+              placeholder="Es. Squadra Alfa"
+              class="w-full px-3 py-2 rounded-xl bg-noir-950 border border-noir-700 focus:border-amber-500 focus:outline-none text-xs sm:text-sm text-white"
+            />
+          </div>
+
+          <div>
+            <label for="categorySelect" class="block text-[11px] font-mono text-slate-400 mb-1">
+              Modalit&agrave; Indagine
+            </label>
+            <select
+              id="categorySelect"
+              class="w-full px-3 py-2 rounded-xl bg-noir-950 border border-noir-700 focus:border-amber-500 focus:outline-none text-xs sm:text-sm text-white"
+            >
+              <option value="Interrogatorio">Interrogatorio</option>
+              <option value="Sopralluogo / Mappa">Sopralluogo / Mappa</option>
+              <option value="Domanda Generale">Domanda Generale</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="targetSelect" class="block text-[11px] font-mono text-slate-400 mb-1">
+              Soggetto / Luogo
+            </label>
+            <select
+              id="targetSelect"
+              class="w-full px-3 py-2 rounded-xl bg-noir-950 border border-noir-700 focus:border-amber-500 focus:outline-none text-xs sm:text-sm text-white"
+            >
+              <option value="Domenico">Domenico</option>
+              <option value="Ale Biella">Ale Biella</option>
+              <option value="Peppe Verduci">Peppe Verduci</option>
+              <option value="Ludovica Edotta Rigotta">Ludovica Edotta Rigotta</option>
+              <option value="Maria Rosaria Polimeni & Giovannino Sportbag">Maria Rosaria Polimeni &amp; Giovannino Sportbag</option>
+              <option value="Milo">Milo</option>
+              <option value="Pasquale Morgante">Pasquale Morgante</option>
+              <option value="Gli 11 Amici">Gli 11 Amici</option>
+              <option value="Luoghi">Luoghi</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input
+            id="questionInput"
+            type="text"
+            required
+            placeholder="Fai una domanda diretta al Detective Penna..."
+            class="flex-1 px-3.5 py-2.5 rounded-xl bg-noir-950 border border-noir-700 focus:border-amber-500 focus:outline-none text-sm text-white placeholder-slate-500"
+          />
+          <div class="flex gap-2">
+            <button
+              type="button"
+              onclick="copyCurrentQuestion()"
+              title="Copia domanda formattata negli appunti"
+              class="px-3.5 py-2.5 rounded-xl bg-noir-800 hover:bg-noir-700 border border-noir-600 text-xs font-mono font-semibold text-amber-300 transition cursor-pointer whitespace-nowrap"
+            >
+              Copia Domanda
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-noir-950 text-xs sm:text-sm font-mono font-bold transition cursor-pointer whitespace-nowrap"
+            >
+              Invia
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+  </main>
+
+  <!-- Footer del Fascicolo -->
+  <footer class="bg-noir-900 border-t border-noir-800 py-3.5 px-4 text-center text-xs font-mono text-slate-500">
+    FASCICOLO INVESTIGATIVO N. 47/2026 &middot; DETECTIVE PENNA &middot; SALVATAGGIO AUTOMATICO IN LOCALSTORAGE
+  </footer>
+
+  <script>
+    const STORAGE_KEY = 'fascicolo_47_2026_domenico_penna_diretto_v1';
+
+    let messagesLog = [];
+    let toastTimeout = null;
+
+    // Pochi indizi mirati e diretti per soggetto/luogo: niente giri di parole né soluzione finale
+    const PENNA_RESPONSES = {
+      'Domenico': {
+        direct: [
+          'Penna: Domenico si allontana vicino al bagno la sera del 18 maggio. Indizio: controlla la torcia e cosa c’era verso la spiaggia.',
+          'Penna: Domenico esce guardando verso la riva. Indizio: verifica chi era fuori e quando il gruppo nota la sua assenza.'
+        ],
+        topics: {
+          torcia: ['Penna: indizio sulla torcia — guarda la porta-finestra verso il bagno e la spiaggia prima che si perda traccia.'],
+          finocchio: ['Penna: indizio a Matiniti — c’è una pianta di finocchio nell’orto tra gli ulivi.'],
+          serata: ['Penna: indizio sulla serata — segui il passaggio dal locale sulla spiaggia alla cena a casa di Laura a Cannitello.']
+        }
+      },
+      'Ale Biella': {
+        direct: [
+          'Penna: Ale Biella arriva da fuori ed è legato a Ludovica. Indizio: guarda con chi si muove a Cannitello.',
+          'Penna: Ale Biella è presente al locale. Indizio: incrocia i suoi spostamenti con quelli di Peppe Verduci.'
+        ],
+        topics: {
+          chat: ['Penna: indizio dalle chat — si parla di incontrarsi a Cannitello passando dal retro.'],
+          sigaretta: ['Penna: indizio — c’è una pausa sigaretta nell’uliveto a Matiniti.'],
+          ludovica: ['Penna: indizio — Ale è il nuovo compagno di Ludovica; controlla l’incrocio al locale.']
+        }
+      },
+      'Peppe Verduci': {
+        direct: [
+          'Penna: Peppe Verduci è del posto. Indizio: segui i suoi spostamenti tra Cannitello e Matiniti insieme ad Ale Biella.',
+          'Penna: Peppe conosce la zona. Indizio: controlla i contatti presi per vedersi a Cannitello.'
+        ],
+        topics: {
+          chat: ['Penna: indizio dalle chat — l’appuntamento a Cannitello prevede il passaggio dal retro.'],
+          sigaretta: ['Penna: indizio — verifica la sosta per fumare a Matiniti.']
+        }
+      },
+      'Ludovica Edotta Rigotta': {
+        direct: [
+          'Penna: Ludovica Edotta Rigotta è l’ex di Domenico. Indizio: controlla il confronto avvenuto nella sua casa.',
+          'Penna: nella casa di Ludovica si parla della fine del rapporto. Indizio: verifica chi fa domande a Domenico.'
+        ],
+        topics: {
+          interrogatorio: ['Penna: indizio dal confronto in casa — le domande riguardano il perché Domenico l’abbia lasciata in un momento delicato.']
+        }
+      },
+      'Maria Rosaria Polimeni & Giovannino Sportbag': {
+        direct: [
+          'Penna: Maria Rosaria Polimeni e Giovannino Sportbag sono nella casa di Ludovica. Indizio: osserva cosa dicono a Domenico.',
+          'Penna: durante il confronto in casa intervengono Maria Rosaria e Giovannino. Indizio: guarda come viene impostata la colpa.'
+        ],
+        topics: {
+          interrogatorio: ['Penna: indizio — in quella stanza viene rinfacciata a Domenico la rottura con Ludovica.']
+        }
+      },
+      'Milo': {
+        direct: [
+          'Penna: Milo è un chihuahua piccolo, bianco a macchie nere e magro, nella casa di Ludovica. Indizio: guarda quando abbaia.',
+          'Penna: Milo inizia ad abbaiare in casa. Indizio: collega il momento in cui abbaia a ciò che succede nella stanza.'
+        ],
+        topics: {
+          abbaia: ['Penna: indizio — Milo abbaia forte proprio mentre si stringe il confronto su Domenico.']
+        }
+      },
+      'Pasquale Morgante': {
+        direct: [
+          'Penna: Pasquale Morgante ha un orto a Matiniti, tra gli ulivi. Indizio: controlla cosa c’è nell’orto e poco oltre.',
+          'Penna: l’orto di Pasquale Morgante è a Matiniti. Indizio: verifica la zona con il finocchio tra gli ulivi.'
+        ],
+        topics: {
+          orto: ['Penna: indizio — nell’orto a Matiniti ci sono la pianta di finocchio e un punto poco più avanti tra gli ulivi.']
+        }
+      },
+      'Gli 11 Amici': {
+        direct: [
+          'Penna: gli 11 amici stanno insieme tra il locale sulla spiaggia e la cena a casa di Laura a Cannitello. Indizio: controlla quando si accorgono dell’assenza.',
+          'Penna: il gruppo si muove la sera del 18 maggio. Indizio: confronta chi era al locale con chi c’è a cena.'
+        ],
+        topics: {
+          cena: ['Penna: indizio — la cena è a casa di Laura a Cannitello; verifica i tempi di quella fase della serata.']
+        }
+      },
+      'Luoghi': {
+        direct: [
+          'Penna: i luoghi chiave sono Cannitello, Campo Calabro / Piazza BP e Matiniti. Indizio: segui il percorso dalla costa verso nord.',
+          'Penna: sulla costa c’è Cannitello, più a nord Campo Calabro / Piazza BP e gli ulivi di Matiniti. Indizio: collega ogni luogo a ciò che vi accade.'
+        ],
+        topics: {
+          nord: ['Penna: indizio a nord — Campo Calabro / Piazza BP e i terreni con ulivi verso Matiniti.'],
+          sud: ['Penna: indizio sulla costa — Cannitello, con il locale sulla spiaggia e la casa di Laura.']
+        }
+      }
+    };
+
+    const TOPIC_KEYWORDS = {
+      torcia: ['torcia', 'bagno', 'spiaggia', 'porta-finestra', 'luce'],
+      finocchio: ['finocchio', 'orto'],
+      serata: ['serata', 'locale', 'amici', '18 maggio'],
+      chat: ['chat', 'messaggi', 'cannitello', 'retro'],
+      sigaretta: ['sigaretta', 'fumo'],
+      ludovica: ['ludovica', 'ex', 'relazione'],
+      interrogatorio: ['interrogatorio', 'colpa', 'lasciar', 'lasciata', 'casa'],
+      abbaia: ['abbaia', 'abbaiare', 'cane', 'chihuahua', 'milo'],
+      orto: ['orto', 'matiniti', 'ulivi', 'morgante'],
+      cena: ['laura', 'cannitello', 'cena'],
+      nord: ['campo calabro', 'piazza bp', 'mappa', 'nord'],
+      sud: ['cannitello', 'sud', 'spiaggia']
+    };
+
+    const recentReplies = new Set();
+
+    /**
+     * Messaggio iniziale del Detective Penna.
+     */
+    function getDefaultMessages() {
+      const now = formatTime(new Date());
+      return [
+        {
+          id: 'init-1',
+          sender: 'Detective Penna · Fascicolo 47/2026',
+          role: 'system',
+          category: 'Domanda Generale',
+          target: 'Luoghi',
+          time: now,
+          text: 'Penna: fai una domanda diretta. Ti rispondo in modo semplice con pochi indizi, senza giri di parole né spoiler.'
+        }
+      ];
+    }
+
+    /**
+     * Formatta l'ora in HH:MM.
+     */
+    function formatTime(dateObj) {
+      const hh = String(dateObj.getHours()).padStart(2, '0');
+      const mm = String(dateObj.getMinutes()).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+
+    /**
+     * Escape HTML per evitare XSS.
+     */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * Mostra una notifica toast senza usare alert().
+     */
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2800);
+    }
+
+    /**
+     * Carica la cronologia da localStorage.
+     */
+    function loadLog() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            messagesLog = parsed;
+            return;
+          }
+        }
+      } catch (err) {
+        // Ripiega sul messaggio iniziale in caso di errore
+      }
+      messagesLog = getDefaultMessages();
+    }
+
+    /**
+     * Salva la cronologia in localStorage.
+     */
+    function saveLog() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(messagesLog));
+      } catch (err) {
+        showToast('Impossibile salvare in localStorage.');
+      }
+    }
+
+    /**
+     * Rileva parole chiave nella domanda.
+     */
+    function matchTopics(lowerText) {
+      const found = [];
+      for (const [topic, words] of Object.entries(TOPIC_KEYWORDS)) {
+        if (words.some(w => lowerText.includes(w))) {
+          found.push(topic);
+        }
+      }
+      return found;
+    }
+
+    /**
+     * Sceglie una risposta diretta riducendo le ripetizioni consecutive.
+     */
+    function pickDirectReply(pool, turn, seed) {
+      if (!pool || pool.length === 0) {
+        return 'Penna: indizio — verifica i movimenti tra Cannitello e Matiniti il 18 maggio 2026.';
+      }
+      if (pool.length === 1) return pool[0];
+
+      let h = 0;
+      for (let i = 0; i < seed.length; i++) {
+        h = (h * 31 + seed.charCodeAt(i)) % 1000003;
+      }
+
+      for (let step = 0; step < pool.length; step++) {
+        const candidate = pool[(h + turn + step) % pool.length];
+        if (!recentReplies.has(candidate)) {
+          recentReplies.add(candidate);
+          if (recentReplies.size > 20) {
+            const first = recentReplies.values().next().value;
+            recentReplies.delete(first);
+          }
+          return candidate;
+        }
+      }
+
+      return pool[(h + turn) % pool.length];
+    }
+
+    /**
+     * Genera la risposta diretta e sintetica del Detective Penna.
+     */
+    function buildPennaReply(target, questionText, category) {
+      const entry = PENNA_RESPONSES[target] || PENNA_RESPONSES['Luoghi'];
+      const turn = messagesLog.filter(m => m.role === 'player').length;
+      const topics = matchTopics(questionText.toLowerCase());
+
+      let pool = [];
+      if (entry.topics) {
+        for (const t of topics) {
+          if (Array.isArray(entry.topics[t])) {
+            pool.push(...entry.topics[t]);
+          }
+        }
+      }
+
+      if (pool.length === 0) {
+        pool = entry.direct.slice();
+      }
+
+      return pickDirectReply(pool, turn, `${category}|${target}|${questionText}`);
+    }
+
+    /**
+     * Copia la domanda formattata negli appunti.
+     */
+    function copyCurrentQuestion() {
+      const input = document.getElementById('questionInput');
+      const category = document.getElementById('categorySelect').value;
+      const target = document.getElementById('targetSelect').value;
+      const q = (input ? input.value : '').trim();
+
+      if (!q) {
+        showToast('Scrivi prima una domanda da copiare.');
+        return;
+      }
+
+      const formatted = `[${category.toUpperCase()} – ${target}] ${q}`;
+      const helper = document.createElement('textarea');
+      helper.value = formatted;
+      helper.setAttribute('readonly', '');
+      helper.style.position = 'fixed';
+      helper.style.opacity = '0';
+      document.body.appendChild(helper);
+      helper.select();
+
+      try {
+        document.execCommand('copy');
+        showToast('Domanda formattata copiata negli appunti.');
+      } catch (err) {
+        showToast('Copia non riuscita.');
+      } finally {
+        document.body.removeChild(helper);
+      }
+    }
+
+    /**
+     * Invia la domanda e registra la risposta del Detective Penna.
+     */
+    function handleFormSubmit(event) {
+      event.preventDefault();
+
+      const playerInput = document.getElementById('playerNameInput');
+      const categorySelect = document.getElementById('categorySelect');
+      const targetSelect = document.getElementById('targetSelect');
+      const questionInput = document.getElementById('questionInput');
+
+      const playerName = (playerInput.value || 'Squadra Alfa').trim();
+      const category = categorySelect.value;
+      const target = targetSelect.value;
+      const questionText = (questionInput.value || '').trim();
+
+      if (!questionText) return;
+
+      const nowStr = formatTime(new Date());
+
+      messagesLog.push({
+        id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        sender: playerName,
+        role: 'player',
+        category,
+        target,
+        time: nowStr,
+        text: questionText
+      });
+
+      messagesLog.push({
+        id: `a-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        sender: `Detective Penna · ${target}`,
+        role: 'analyst',
+        category,
+        target,
+        time: nowStr,
+        text: buildPennaReply(target, questionText, category)
+      });
+
+      saveLog();
+      renderFeed();
+      questionInput.value = '';
+      questionInput.focus();
+    }
+
+    /**
+     * Aggiorna il feed della chat e il contatore messaggi.
+     */
+    function renderFeed() {
+      const feed = document.getElementById('chatFeed');
+      const counter = document.getElementById('msgCounter');
+      if (!feed) return;
+
+      if (counter) {
+        counter.textContent = `${messagesLog.length} ${messagesLog.length === 1 ? 'messaggio' : 'messaggi'}`;
+      }
+
+      feed.innerHTML = messagesLog.map(msg => {
+        if (msg.role === 'system') {
+          return `
+            <div class="p-3 rounded-xl bg-noir-900 border border-amber-500/30 text-xs text-amber-200/90 font-mono">
+              <div class="flex justify-between items-center mb-1 text-[11px] text-amber-400">
+                <span>${escapeHtml(msg.sender)}</span>
+                <span>${escapeHtml(msg.time)}</span>
+              </div>
+              <p class="font-sans text-xs sm:text-sm text-slate-200 leading-relaxed">${escapeHtml(msg.text)}</p>
+            </div>
+          `;
+        }
+
+        if (msg.role === 'player') {
+          return `
+            <div class="flex flex-col items-end">
+              <div class="max-w-[90%] sm:max-w-[82%] p-3.5 rounded-2xl rounded-tr-sm bg-amber-500/15 border border-amber-500/40 text-slate-100">
+                <div class="flex flex-wrap items-center justify-end gap-2 text-[11px] font-mono text-amber-300 mb-1">
+                  <span class="px-1.5 py-0.5 rounded bg-noir-950/80 border border-amber-500/30">${escapeHtml(msg.category)} · ${escapeHtml(msg.target)}</span>
+                  <span class="font-bold">${escapeHtml(msg.sender)}</span>
+                  <span class="text-slate-400">${escapeHtml(msg.time)}</span>
+                </div>
+                <p class="text-xs sm:text-sm leading-relaxed break-words">${escapeHtml(msg.text)}</p>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="flex flex-col items-start">
+            <div class="max-w-[92%] sm:max-w-[86%] p-3.5 rounded-2xl rounded-tl-sm bg-noir-850 border border-noir-700 text-slate-200">
+              <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono text-emerald-400 mb-1">
+                <span class="font-bold">${escapeHtml(msg.sender)}</span>
+                <span class="text-slate-500">${escapeHtml(msg.time)}</span>
+              </div>
+              <p class="text-xs sm:text-sm leading-relaxed break-words">${escapeHtml(msg.text)}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    /**
+     * Resetta il registro della chat.
+     */
+    function resetInvestigationLog() {
+      messagesLog = getDefaultMessages();
+      recentReplies.clear();
+      saveLog();
+      renderFeed();
+      showToast('Chat resettata.');
+    }
+
+    /**
+     * Esporta il registro della chat negli appunti.
+     */
+    function exportLogText() {
+      const lines = [
+        'FASCICOLO INVESTIGATIVO N. 47/2026 - IL CASO DI DOMENICO (DETECTIVE PENNA)',
+        '18 MAGGIO 2026 - VILLA SAN GIOVANNI / CANNITELLO / CAMPO CALABRO / MATINITI',
+        '------------------------------------------------------------------------------',
+        ...messagesLog.map(m => `[${m.time}] ${m.sender} (${m.category} -> ${m.target}): ${m.text}`)
+      ];
+      const content = lines.join('\n');
+
+      const helper = document.createElement('textarea');
+      helper.value = content;
+      helper.setAttribute('readonly', '');
+      helper.style.position = 'fixed';
+      helper.style.opacity = '0';
+      document.body.appendChild(helper);
+      helper.select();
+
+      try {
+        document.execCommand('copy');
+        showToast('Registro esportato negli appunti.');
+      } catch (err) {
+        showToast('Impossibile esportare il registro.');
+      } finally {
+        document.body.removeChild(helper);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadLog();
+      renderFeed();
+
+      const form = document.getElementById('questionForm');
+      if (form) {
+        form.addEventListener('submit', handleFormSubmit);
+      }
+    });
+  </script>
+</body>
+</html>
